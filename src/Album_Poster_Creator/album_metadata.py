@@ -14,6 +14,7 @@ class album_metadata:
     total_tracks: int
     track_names: list[str]
     cover_url: str | None
+    scannable_code_url: str
 
     def summary(self) -> str:
         """Human-readable summary useful for prompt building."""
@@ -23,13 +24,14 @@ class album_metadata:
             f"Tracks ({self.total_tracks}): {', '.join(self.track_names)}",
         ]
         return "\n".join(lines)
-    
+
 
 def get_album_id(url: str) -> str:
     '''gets the album id from the given url. Raises a ValueError if the url is invalid'''
     album_id = re.search(r"album[/:]([A-Za-z0-9]{22})", url)
     if not album_id:
         raise ValueError(f"invalid url: {url}")
+    print(album_id)
     return album_id.group(1)
 
 def fetch_album_metadata(url: str) -> album_metadata:
@@ -52,4 +54,6 @@ def fetch_album_metadata(url: str) -> album_metadata:
     if album.get("images"):
         cover_url = album["images"][0]["url"]
     
-    return album_metadata(album["name"], artist_names, len(track_names), track_names, cover_url)
+    scannable_code_url = "https://scannables.scdn.co/uri/plain/jpeg/000000/white/640/spotify:album:" + album_id
+    
+    return album_metadata(album["name"], artist_names, len(track_names), track_names, cover_url, scannable_code_url)
