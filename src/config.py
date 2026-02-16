@@ -8,10 +8,10 @@ load_dotenv()
 def get_spotify_credentials() -> tuple[str, str]:
     client_id = os.getenv("SPOTIFY_CLIENT_ID")
     client_secret = os.getenv("SPOTIFY_CLIENT_SECRET")
-    if not client_id or not client_secret:
-        raise EnvironmentError(
-            "Missing SPOTIFY_CLIENT_ID or SPOTIFY_CLIENT_SECRET in .env"
-        )
+    if not client_id:
+        raise EnvironmentError("Missing SPOTIFY_CLIENT_ID in .env")
+    if not client_secret:
+        raise EnvironmentError("Missing SPOTIFY_CLIENT_SECRET in .env")
     return client_id, client_secret
 
 
@@ -26,4 +26,3 @@ def get_openai_key() -> str:
 IMAGE_MODEL = os.getenv("IMAGE_MODEL", "gpt-image-1")
 IMAGE_SIZE = os.getenv("IMAGE_SIZE", "1024x1024")
 PROMPT_MODEL = os.getenv("PROMPT_MODEL", "gpt-4o")
-
