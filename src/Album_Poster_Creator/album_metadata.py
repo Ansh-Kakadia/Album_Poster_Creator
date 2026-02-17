@@ -54,6 +54,6 @@ def fetch_album_metadata(url: str) -> album_metadata:
     if album.get("images"):
         cover_url = album["images"][0]["url"]
     
-    scannable_code_url = "https://scannables.scdn.co/uri/plain/jpeg/000000/white/640/spotify:album:" + album_id
+    scannable_code_url = "https://scannables.scdn.co/uri/plain/png/000000/white/640/spotify:album:" + album_id
     
     return album_metadata(album["name"], artist_names, len(track_names), track_names, cover_url, scannable_code_url)

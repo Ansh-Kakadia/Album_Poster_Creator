@@ -23,6 +23,5 @@ def get_openai_key() -> str:
 
 
 # Image generation settings
-IMAGE_MODEL = os.getenv("IMAGE_MODEL", "gpt-image-1")
-IMAGE_SIZE = os.getenv("IMAGE_SIZE", "1024x1024")
+IMAGE_MODEL = os.getenv("IMAGE_MODEL", "gpt-image-1.5")
 PROMPT_MODEL = os.getenv("PROMPT_MODEL", "gpt-4o")
