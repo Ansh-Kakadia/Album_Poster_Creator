@@ -1,4 +1,4 @@
 .venv
 .env
-output
+output/*
 src/album_poster_creator/__pycache__

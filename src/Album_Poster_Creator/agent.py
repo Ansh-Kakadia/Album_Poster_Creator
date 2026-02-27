@@ -21,10 +21,12 @@ Creative guidelines:
 - Make sure the album cover takes up the majority of the poster
 - Merge the cover with the rest of the poster to create consistant coloring and style
 
+IMPORTANT: Make sure the shape of the spotify scannable code is preserved so it will scan on the final poster. The color may change.
+
 Always explain your creative decisions as you go. When you're done, \
 summarize what you created and why you made the choices you did.
 """
-MAX_ITERATIONS = 10
+MAX_ITERATIONS = 2
 
 
 def run_agent(album_url: str, user_preferences="") -> str|None:
