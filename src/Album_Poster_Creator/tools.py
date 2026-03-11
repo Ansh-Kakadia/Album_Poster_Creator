@@ -5,6 +5,7 @@ import openai
 from openai.types.chat import ChatCompletionToolParam
 from config import get_openai_key, IMAGE_MODEL
 import base64
+from PIL import Image
 
 
 def tool_evaluate_poster(poster_path: str) -> dict[str, str]:
@@ -98,6 +99,59 @@ def tool_generate_poster(prompt: str, save_path='output/poster.png') -> dict[str
     return {"saved_to": str(path), "size_bytes": str(len(image_bytes))}
 
 
+def tool_place_spotify_code(
+    poster_path: str,
+    spotify_code_path: str,
+    bg_color: str,
+    fg_color: str,
+    position: str = "bottom-right",
+) -> dict[str, str]:
+    """Recolors the Spotify scannable code and composites it onto the poster.
+
+    bg_color / fg_color are 6-digit hex strings (no #), e.g. "1a2b3c".
+    position is one of: bottom-right, bottom-left, bottom-center.
+    Saves the result back to poster_path and returns {"saved_to": poster_path}.
+    """
+
+    def hex_to_rgb(h: str) -> tuple[int, int, int]:
+        h = h.lstrip("#")
+        return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+
+    bg_rgb = hex_to_rgb(bg_color)
+    fg_rgb = hex_to_rgb(fg_color)
+
+    code_img = Image.open(spotify_code_path).convert("RGB")
+
+    # Use the grayscale version as a blend mask so anti-aliased edges look smooth.
+    # composite(A, B, mask): mask=255 → A (fg), mask=0 → B (bg)
+    gray = code_img.convert("L")
+    bg_layer = Image.new("RGB", code_img.size, bg_rgb)
+    fg_layer = Image.new("RGB", code_img.size, fg_rgb)
+    recolored = Image.composite(fg_layer, bg_layer, gray)
+
+    poster = Image.open(poster_path).convert("RGBA")
+
+    # Scale code to ~22 % of poster width
+    code_w = int(poster.width * 0.22)
+    aspect = recolored.height / recolored.width
+    code_h = int(code_w * aspect)
+    recolored = recolored.resize((code_w, code_h), Image.LANCZOS).convert("RGBA")
+
+    padding = int(poster.width * 0.03)
+    if position == "bottom-left":
+        x, y = padding, poster.height - code_h - padding
+    elif position == "bottom-center":
+        x, y = (poster.width - code_w) // 2, poster.height - code_h - padding
+    else:  # bottom-right (default)
+        x, y = poster.width - code_w - padding, poster.height - code_h - padding
+
+    poster.paste(recolored, (x, y))
+
+    path = Path(poster_path)
+    poster.convert("RGB").save(str(path))
+    return {"saved_to": str(path)}
+
+
 TOOL_SCHEMAS : list[ChatCompletionToolParam] = [
     {
         "type": "function",
@@ -142,10 +196,35 @@ TOOL_SCHEMAS : list[ChatCompletionToolParam] = [
             },
         },
     },
+    {
+        "type": "function",
+        "function": {
+            "name": "place_spotify_code",
+            "description": (
+                "Recolors the Spotify scannable code to match the poster palette and composites it "
+                "onto the poster. Call this after generate_poster. "
+                "bg_color is the background fill of the code bar; fg_color is the bar/dot color. "
+                "Both are 6-digit hex strings without '#'. "
+                "position is one of: bottom-right (default), bottom-left, bottom-center."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "poster_path":       {"type": "string", "description": "Path to the poster image"},
+                    "spotify_code_path": {"type": "string", "description": "Path to the downloaded Spotify code PNG"},
+                    "bg_color":          {"type": "string", "description": "6-digit hex background color of the code"},
+                    "fg_color":          {"type": "string", "description": "6-digit hex foreground (bar) color of the code"},
+                    "position":          {"type": "string", "enum": ["bottom-right", "bottom-left", "bottom-center"]},
+                },
+                "required": ["poster_path", "spotify_code_path", "bg_color", "fg_color"],
+            },
+        },
+    },
 ]
 
 TOOL_FUNCTIONS = {
     "fetch_album_metadata": tool_fetch_album_metadata,
     "generate_poster": tool_generate_poster,
     "evaluate_poster": tool_evaluate_poster,
+    "place_spotify_code": tool_place_spotify_code,
 }
